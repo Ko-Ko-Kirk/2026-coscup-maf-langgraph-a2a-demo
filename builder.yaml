@@ -1,0 +1,11 @@
+components:
+  - name: inventory
+    role: web
+    platform: python
+    platformVersion: "3.13"
+    build: sh scripts/build_builder.sh
+    path: /
+    run:
+      port: 8080
+      healthCheckPath: /healthz
+      start: PYTHONPATH=vendor:src python -m agent_duet.scenarios.inventory.offline_server --host 0.0.0.0 --port 8080
