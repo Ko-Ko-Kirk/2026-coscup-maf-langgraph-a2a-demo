@@ -28,7 +28,8 @@ def inventory_origin(base_url: str, *, allow_loopback_http: bool = False) -> htt
         )
     ):
         raise ValueError("Expected an HTTPS origin without credentials, path, query, or fragment")
-    return url
+    # HTTPX compares empty and explicit root paths differently.
+    return url.copy_with(path="/")
 
 
 async def check_inventory(

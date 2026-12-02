@@ -36,7 +36,7 @@ def test_client_rejects_non_https_origins(url: str) -> None:
         inventory_origin(url)
 
 
-@pytest.mark.parametrize("mode", ["ok", "different_origin", "redirect"])
+@pytest.mark.parametrize("mode", ["ok", "bare_origin", "different_origin", "redirect"])
 async def test_hosted_inventory_round_trip(mode: str) -> None:
     authorized: list[tuple[str, str]] = []
     sock = socket.socket()
@@ -76,12 +76,13 @@ async def test_hosted_inventory_round_trip(mode: str) -> None:
             with pytest.raises(AgentCardResolutionError):
                 await check_inventory(base, FAKE_TOKEN, REQUEST, allow_loopback_http=True)
         else:
-            result = await check_inventory(base, FAKE_TOKEN, REQUEST, allow_loopback_http=True)
+            configured = base.rstrip("/") if mode == "bare_origin" else base
+            result = await check_inventory(configured, FAKE_TOKEN, REQUEST, allow_loopback_http=True)
             assert '"status": "sufficient"' in result
             assert '"inventory": 30' in result
             assert '"source": "fixture"' in result
         assert authorized == [("GET", "/.well-known/agent-card.json")] + (
-            [("POST", "/")] if mode == "ok" else []
+            [("POST", "/")] if mode in {"ok", "bare_origin"} else []
         )
     finally:
         server.should_exit = True
