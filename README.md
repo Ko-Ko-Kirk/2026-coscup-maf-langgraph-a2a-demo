@@ -39,7 +39,13 @@ DEMO PASSED: MAF A2A tool → HTTP/JSON-RPC → LangGraph → A2A artifact
 - 根目錄的 [`builder.yaml`](builder.yaml) 選用 Python 3.13、port 8080 和 `/healthz`。`scripts/build_builder.sh` 依 `uv.lock` 安裝帶雜湊的 runtime 依賴，保留同一版本基線。
 - 在 Builder 設定非機密變數 `BUILDER_INVENTORY_PUBLIC_URL` 為 App 實際的 HTTPS origin，並在部署前設定 Required sign-in 及限定身分。Python 服務本身不提供登入或驗證，**不要關掉 Builder 驗證再公開部署**。
 - 若要用以下 CLI，先依 [Builder 的 API token 說明](https://builder.appservice.azure.com/docs/guides/authentication/#api-tokens-and-application-permissions) 設定正確的 Entra API audience 與授權，透過可信的本機方式把該 App 的短效 API access token 注入 `INVENTORY_A2A_TOKEN`。GitHub 瀏覽器登入不是這支 CLI 的 access token；不要把 token 放進命令列、原始碼或日誌。
-- 尚未完成 Azure 上的部署和 Entra 驗證。本機測試使用合成 bearer，確認未授權的 Agent Card 與 RPC 被拒絕，授權後兩步皆成功，並確認不跟隨轉址或不同 origin 的 Agent Card。
+- 2026-12-02 在 Azure App Service Builder 預覽版實測：Intel Mac 的 MAF CLI 透過短效 Microsoft Entra v2 access token 取得 Agent Card 並呼叫託管 A2A API。合成庫存為 30，查 20 回傳 `sufficient`、查 31 回傳 `insufficient`；匿名 Agent Card 與 RPC 均回 401。這不是即時庫存、模型或生產部署。
+- 本 repo 為離線路徑保留 `.python-version` 的 Python 3.12。部署 Builder 時請使用下方範圍明確的 ZIP，讓 Builder 按 manifest 使用 3.13。在 Azure 實測中，整包送出會讓建置選到 3.12，導致 3.13 runtime 無法載入原生套件。排除該檔案後，同一份鎖定依賴成功啟動。
+
+```bash
+git archive --format=zip --output=coscup-builder.zip HEAD \
+  LICENSE README.md builder.yaml pyproject.toml scripts/build_builder.sh src uv.lock
+```
 
 ```bash
 # 本機重跑不須雲端憑證的 hosted-path 驗收
