@@ -32,6 +32,24 @@ DEMO PASSED: MAF A2A tool → HTTP/JSON-RPC → LangGraph → A2A artifact
 
 上圖是 2026-08-10 在 macOS Terminal 實際執行 `01_coscup_inventory_demo.py` 後，直接擷取該 Terminal 視窗的 screenshot，不是重新排版的 transcript，也不是示意 mockup。另一次自動化執行的完整文字紀錄在 [`assets/demo-output.txt`](assets/demo-output.txt)；每次執行都會產生新的 observation UUID 與 timestamp，因此兩份證據的動態值會不同。`source=fixture` 是刻意保留的證據標籤，不代表 live inventory。
 
+## Azure App Service Builder：只部署合成庫存服務
+
+原本的離線 demo 不需 Azure 帳戶，也不變更操作方式。Builder 是另一條展示路徑：Azure 上只跑 LangGraph 庫存 agent，本機的 Microsoft Agent Framework 客戶端透過 A2A 讀取 Agent Card 並呼叫它。資料為合成庫存，服務不呼叫模型或實際庫存 API，也不保留庫存。
+
+- 根目錄的 [`builder.yaml`](builder.yaml) 選用 Python 3.13、port 8080 和 `/healthz`。`scripts/build_builder.sh` 依 `uv.lock` 安裝帶雜湊的 runtime 依賴，保留同一版本基線。
+- 在 Builder 設定非機密變數 `BUILDER_INVENTORY_PUBLIC_URL` 為 App 實際的 HTTPS origin，並在部署前設定 Required sign-in 及限定身分。Python 服務本身不提供登入或驗證，**不要關掉 Builder 驗證再公開部署**。
+- 若要用以下 CLI，先依 [Builder 的 API token 說明](https://builder.appservice.azure.com/docs/guides/authentication/#api-tokens-and-application-permissions) 設定正確的 Entra API audience 與授權，透過可信的本機方式把該 App 的短效 API access token 注入 `INVENTORY_A2A_TOKEN`。GitHub 瀏覽器登入不是這支 CLI 的 access token；不要把 token 放進命令列、原始碼或日誌。
+- 尚未完成 Azure 上的部署和 Entra 驗證。本機測試使用合成 bearer，確認未授權的 Agent Card 與 RPC 被拒絕，授權後兩步皆成功，並確認不跟隨轉址或不同 origin 的 Agent Card。
+
+```bash
+# 本機重跑不須雲端憑證的 hosted-path 驗收
+uv run --locked pytest -q tests/test_builder_inventory.py
+
+# 僅在 Builder 和 API token 已配置後執行
+uv run --locked python -m agent_duet.client.hosted_inventory https://YOUR-BUILDER-HOST \
+  --product 火雞肉飯 --quantity 20
+```
+
 ## Microsoft Foundry Live 實機證據
 
 ![Microsoft Foundry Live Demo 的 macOS Terminal 實機成功截圖](assets/live-demo-success-terminal.png)
